@@ -31,9 +31,7 @@ def available_seats(client, event_id: int) -> int:
 
 
 def my_bookings(client, token: str) -> list[dict]:
-    response = client.get(
-        "/api/bookings/me", headers={"Authorization": f"Bearer {token}"}
-    )
+    response = client.get("/api/bookings/me", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 200, response.text
     return response.json()["items"]
 
@@ -161,9 +159,7 @@ def test_cancellation_that_fails_midway_changes_nothing(
     event = create_event_ok(client, admin_token, total_seats=10)
     booking = book(client, user_token, event["id"], tickets=1).json()
 
-    me = client.get(
-        "/api/auth/me", headers={"Authorization": f"Bearer {user_token}"}
-    ).json()
+    me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {user_token}"}).json()
 
     def explode(*args, **kwargs):
         raise RuntimeError("simulated failure while restoring seats")
@@ -185,9 +181,7 @@ def test_cancellation_that_fails_midway_changes_nothing(
     assert available_seats(client, event["id"]) == 9
 
 
-def test_cancellation_restores_the_exact_number_of_tickets(
-    client, admin_token, user_token
-) -> None:
+def test_cancellation_restores_the_exact_number_of_tickets(client, admin_token, user_token) -> None:
     event = create_event_ok(client, admin_token, total_seats=10)
     first = book(client, user_token, event["id"], tickets=3).json()
     book(client, user_token, event["id"], tickets=2)

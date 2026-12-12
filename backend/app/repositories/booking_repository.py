@@ -1,9 +1,11 @@
 """Data access for bookings."""
 
-from sqlalchemy import func, select
+from datetime import datetime
+
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, joinedload
 
-from app.models.booking import Booking
+from app.models.booking import Booking, BookingStatus
 
 
 class BookingRepository:
@@ -16,6 +18,20 @@ class BookingRepository:
     def add(self, booking: Booking) -> Booking:
         self.db.add(booking)
         return booking
+
+    def mark_cancelled(self, *, booking_id: int, cancelled_at: datetime) -> bool:
+        """Cancel a booking only if it is still CONFIRMED.
+
+        The status is part of the WHERE clause, so two simultaneous cancellation requests
+        cannot both succeed: the loser updates zero rows and is reported as a conflict.
+        """
+        result = self.db.execute(
+            update(Booking)
+            .where(Booking.id == booking_id, Booking.status == BookingStatus.CONFIRMED)
+            .values(status=BookingStatus.CANCELLED, cancelled_at=cancelled_at)
+            .execution_options(synchronize_session=False)
+        )
+        return result.rowcount == 1
 
     def reference_exists(self, booking_reference: str) -> bool:
         return (

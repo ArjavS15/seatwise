@@ -6,9 +6,16 @@ committed booking or a domain error; no partial state is ever persisted.
 
 from datetime import datetime
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from app.core.errors import EventAlreadyStarted, InsufficientSeats, NotFound
+from app.core.errors import (
+    BookingAlreadyCancelled,
+    EventAlreadyStarted,
+    Forbidden,
+    InsufficientSeats,
+    NotFound,
+)
 from app.core.references import generate_booking_reference
 from app.models.booking import Booking, BookingStatus
 from app.models.event import Event
@@ -64,6 +71,44 @@ class BookingService:
         self.db.commit()
         self.db.refresh(event)
         return event
+
+    def cancel(self, *, booking_id: int, user: User, now: datetime) -> Booking:
+        """Rule 5: the owner cancels before the event starts, exactly once.
+
+        The status change and the seat restoration share one transaction, so a failure
+        between them cannot leave the inventory inconsistent.
+        """
+        booking = self.bookings.get_by_id(booking_id)
+        if booking is None:
+            raise NotFound("Booking not found.")
+        if booking.user_id != user.id:
+            raise Forbidden("You can only cancel your own bookings.")
+        if booking.status is BookingStatus.CANCELLED:
+            raise BookingAlreadyCancelled()
+        if booking.event.event_datetime <= now:
+            raise EventAlreadyStarted(
+                "This event has already started, so the booking can no longer be cancelled."
+            )
+
+        # Conditional update: if another request cancels first, this changes no rows.
+        if not self.bookings.mark_cancelled(booking_id=booking_id, cancelled_at=now):
+            self.db.rollback()
+            raise BookingAlreadyCancelled()
+
+        self._release_seats(event_id=booking.event_id, tickets=booking.tickets)
+
+        self.db.commit()
+        self.db.refresh(booking)
+        return booking
+
+    def _release_seats(self, *, event_id: int, tickets: int) -> None:
+        """Return the tickets to inventory inside the caller's transaction."""
+        self.db.execute(
+            update(Event)
+            .where(Event.id == event_id)
+            .values(available_seats=Event.available_seats + tickets)
+            .execution_options(synchronize_session=False)
+        )
 
     def list_for_user(self, *, user: User, page: int, page_size: int) -> tuple[list[Booking], int]:
         return self.bookings.list_for_user(
