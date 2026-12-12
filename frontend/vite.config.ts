@@ -1,7 +1,7 @@
 import { fileURLToPath, URL } from "node:url";
 
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 
 // The development proxy keeps the browser on one origin, so local development behaves
 // like production behind nginx and CORS is never a factor during development.
@@ -21,6 +21,22 @@ export default defineConfig({
         target: proxyTarget,
         changeOrigin: true,
       },
+    },
+  },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./src/test/setup.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
+    css: false,
+    restoreMocks: true,
+    environmentOptions: {
+      jsdom: { url: "http://localhost:5173" },
+    },
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html"],
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/main.tsx", "src/test/**", "src/**/*.d.ts"],
     },
   },
 });
