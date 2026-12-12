@@ -51,6 +51,8 @@ export function subscribeToUnauthorized(listener: () => void): () => void {
 }
 
 export function toApiError(error: unknown): ApiError {
+  // Axios errors carry their own `code`/`status`/`message`, so they must be parsed before
+  // the "already normalised?" check below.
   if (axios.isAxiosError(error)) {
     const payload = error.response?.data as
       | { error?: { code?: string; message?: string; details?: unknown } }
@@ -72,6 +74,18 @@ export function toApiError(error: unknown): ApiError {
         message: "The Seatwise API could not be reached. Check that the server is running.",
       };
     }
+
+    return {
+      status: error.response.status,
+      code: "REQUEST_FAILED",
+      message: "The request could not be completed. Please try again.",
+    };
+  }
+
+  // The response interceptor already normalises failures, so callers frequently pass an
+  // ApiError back in; returning it unchanged keeps this function idempotent.
+  if (isApiError(error)) {
+    return error;
   }
 
   return {
