@@ -70,3 +70,23 @@ class Forbidden(AppError):
     code = "FORBIDDEN"
     status_code = 403
     default_message = "You do not have permission to perform this action."
+
+
+class NotFound(AppError):
+    code = "NOT_FOUND"
+    status_code = 404
+    default_message = "The requested resource was not found."
+
+
+class EventCodeAlreadyExists(AppError):
+    code = "EVENT_CODE_ALREADY_EXISTS"
+    status_code = 409
+    default_message = "An event with this code already exists."
+
+
+class EventHasBookings(AppError):
+    code = "EVENT_HAS_BOOKINGS"
+    status_code = 409
+    default_message = (
+        "This event already has bookings. Cancel the bookings before deleting the event."
+    )

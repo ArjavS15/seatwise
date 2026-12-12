@@ -16,7 +16,6 @@ from tests.helpers import (
     auth_headers,
     create_event,
     event_payload,
-    future_datetime,
     make_booking,
     past_datetime,
 )
@@ -67,9 +66,7 @@ def test_duplicate_event_code_is_rejected(client, admin_token) -> None:
 def test_duplicate_event_code_check_is_case_insensitive(client, admin_token) -> None:
     assert create_event(client, admin_token).status_code == 201
 
-    response = create_event(
-        client, admin_token, event_code="sw-2026-001", name="Another Event"
-    )
+    response = create_event(client, admin_token, event_code="sw-2026-001", name="Another Event")
 
     assert_error(response, status=409, code="EVENT_CODE_ALREADY_EXISTS")
 
@@ -91,9 +88,7 @@ def test_create_ignores_available_seats_supplied_by_the_client(client, admin_tok
 
 def test_create_allows_a_past_event_date_for_backfilling(client, admin_token) -> None:
     """Rule 3 is enforced at booking time; administrators may still record past events."""
-    response = create_event(
-        client, admin_token, event_datetime=past_datetime(days=3).isoformat()
-    )
+    response = create_event(client, admin_token, event_datetime=past_datetime(days=3).isoformat())
 
     assert response.status_code == 201, response.text
 

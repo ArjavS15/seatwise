@@ -81,9 +81,7 @@ def event_payload(**overrides: Any) -> dict[str, Any]:
 
 
 def create_event(client: TestClient, token: str, **overrides: Any) -> Any:
-    return client.post(
-        "/api/events", json=event_payload(**overrides), headers=auth_headers(token)
-    )
+    return client.post("/api/events", json=event_payload(**overrides), headers=auth_headers(token))
 
 
 def make_booking(
