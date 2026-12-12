@@ -1,0 +1,27 @@
+name: seatwise
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: seatwise-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-seatwise}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-seatwise}
+      POSTGRES_DB: ${POSTGRES_DB:-seatwise}
+    ports:
+      # 5433 on the host: port 5432 is already used by a native PostgreSQL service.
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - seatwise_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-seatwise} -d ${POSTGRES_DB:-seatwise}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  seatwise_pgdata:
+    name: seatwise_pgdata
