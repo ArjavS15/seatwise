@@ -9,11 +9,10 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
-from fastapi import HTTPException
-from sqlalchemy import select
-
 from app.core.config import get_settings
 from app.models import User, UserRole
+from sqlalchemy import select
+
 from tests.helpers import DEFAULT_PASSWORD, assert_error, auth_headers, login, register
 
 settings = get_settings()
@@ -279,6 +278,7 @@ def test_me_rejects_token_of_a_user_deactivated_after_issue(client, db_session) 
 
 def test_require_admin_rejects_a_normal_user(db_session) -> None:
     from app.core.dependencies import require_admin
+    from app.core.errors import AppError
 
     user = User(
         full_name="Normal User",
@@ -290,10 +290,13 @@ def test_require_admin_rejects_a_normal_user(db_session) -> None:
     db_session.commit()
     db_session.refresh(user)
 
-    with pytest.raises(HTTPException) as exc_info:
+    with pytest.raises(AppError) as exc_info:
         require_admin(current_user=user)
 
+    # The dependency raises the domain error (not a bare HTTPException) so that the
+    # application's single error handler renders the documented envelope.
     assert exc_info.value.status_code == 403
+    assert exc_info.value.code == "FORBIDDEN"
 
 
 def test_require_admin_allows_an_admin(db_session) -> None:
