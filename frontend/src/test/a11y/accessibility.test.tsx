@@ -100,4 +100,20 @@ describe("accessibility", () => {
 
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
   });
+
+  it("gives every interactive element a data-testid", async () => {
+    // The brief requires a test id on every interactive element; this guard keeps it true
+    // as screens change.
+    renderWithProviders(<LoginPage />, { route: "/login" });
+    await screen.findByTestId("login-form");
+
+    const interactive = document.querySelectorAll("button, a[href], input, select, textarea");
+    expect(interactive.length).toBeGreaterThan(0);
+
+    const missing = Array.from(interactive)
+      .filter((element) => !element.hasAttribute("data-testid"))
+      .map((element) => element.outerHTML.slice(0, 100));
+
+    expect(missing).toEqual([]);
+  });
 });
