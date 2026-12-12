@@ -3,7 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.orm import Session
 
 from app.models.booking import Booking
@@ -26,6 +26,31 @@ class EventRepository:
 
     def get_by_id(self, event_id: int) -> Event | None:
         return self.db.get(Event, event_id)
+
+    def get_for_update(self, event_id: int) -> Event | None:
+        """Read the event row and lock it until the surrounding transaction ends.
+
+        Booking reads the ticket price, checks the remaining seats and decrements them;
+        without this lock two concurrent requests can all pass the check and oversell.
+        """
+        return self.db.scalar(select(Event).where(Event.id == event_id).with_for_update())
+
+    def add_seats(self, event_id: int, seats: int) -> None:
+        """Increase total and available inventory in a single statement.
+
+        Expressing the change as ``column = column + n`` lets the database do the
+        arithmetic on the current row value, so an add-seats request cannot overwrite a
+        concurrent booking's decrement.
+        """
+        self.db.execute(
+            update(Event)
+            .where(Event.id == event_id)
+            .values(
+                total_seats=Event.total_seats + seats,
+                available_seats=Event.available_seats + seats,
+            )
+            .execution_options(synchronize_session=False)
+        )
 
     def get_by_code(self, event_code: str) -> Event | None:
         return self.db.scalar(select(Event).where(Event.event_code == event_code))

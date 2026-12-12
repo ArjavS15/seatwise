@@ -40,9 +40,10 @@ class BookingService:
         Rule 3: an event that has started cannot be booked.
         Rule 4: the current ticket price is snapshotted and the total is price × tickets.
         """
-        event = self._event_or_404(event_id)
+        # Lock the event row for the rest of the transaction. Concurrent bookers queue
+        # here, so the seat check and the decrement below cannot interleave (Rule 7).
+        event = self._event_for_update_or_404(event_id)
         self._ensure_bookable(event, tickets, now)
-
         price = event.ticket_price
         event.available_seats = event.available_seats - tickets
 
@@ -64,10 +65,13 @@ class BookingService:
         return booking
 
     def add_seats(self, *, event_id: int, seats: int) -> Event:
-        """Rule 6: increase total and available inventory together."""
+        """Rule 6: increase total and available inventory together.
+
+        The change is a single ``column = column + n`` statement, so it can never overwrite
+        a booking that decrements the same row concurrently.
+        """
         event = self._event_or_404(event_id)
-        event.total_seats = event.total_seats + seats
-        event.available_seats = event.available_seats + seats
+        self.events.add_seats(event_id=event_id, seats=seats)
         self.db.commit()
         self.db.refresh(event)
         return event
@@ -117,6 +121,12 @@ class BookingService:
 
     def _event_or_404(self, event_id: int) -> Event:
         event = self.events.get_by_id(event_id)
+        if event is None:
+            raise NotFound("Event not found.")
+        return event
+
+    def _event_for_update_or_404(self, event_id: int) -> Event:
+        event = self.events.get_for_update(event_id)
         if event is None:
             raise NotFound("Event not found.")
         return event

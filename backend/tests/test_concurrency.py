@@ -35,9 +35,7 @@ def race(session_factory, event_id: int, user_ids: list[int], tickets: int = 1):
             user = session.get(User, user_id)
             service = BookingService(session)
             try:
-                booking = service.book(
-                    event_id=event_id, user=user, tickets=tickets, now=now
-                )
+                booking = service.book(event_id=event_id, user=user, tickets=tickets, now=now)
                 return ("booked", booking.booking_reference)
             except AppError as error:
                 session.rollback()
@@ -57,9 +55,7 @@ def new_users(client, count: int) -> list[int]:
     """Register ``count`` users and return their ids."""
     ids: list[int] = []
     for index in range(count):
-        response = register(
-            client, email=f"racer{index}@example.com", full_name=f"Racer {index}"
-        )
+        response = register(client, email=f"racer{index}@example.com", full_name=f"Racer {index}")
         assert response.status_code == 201, response.text
         ids.append(response.json()["user"]["id"])
     return ids
@@ -153,9 +149,9 @@ def test_simultaneous_cancellations_restore_seats_only_once(
     event = create_event_ok(client, admin_token, event_code="RACE-CANCEL", total_seats=10)
     booking = book(client, user_token, event["id"], tickets=3).json()
 
-    user_id = client.get(
-        "/api/auth/me", headers={"Authorization": f"Bearer {user_token}"}
-    ).json()["id"]
+    user_id = client.get("/api/auth/me", headers={"Authorization": f"Bearer {user_token}"}).json()[
+        "id"
+    ]
 
     barrier = threading.Barrier(2)
     now = datetime.now(UTC)
