@@ -10,7 +10,13 @@ from app.core.dependencies import require_admin
 from app.core.pagination import PageParams
 from app.database.session import get_db
 from app.models.event import Event
-from app.schemas.event import EventCreate, EventPage, EventRead, EventUpdate
+from app.schemas.event import (
+    EventCreate,
+    EventPage,
+    EventRead,
+    EventSearchParams,
+    EventUpdate,
+)
 from app.services.event_service import EventService
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -53,6 +59,35 @@ def list_events(
         include_past=include_past,
         page=page.page,
         page_size=page.page_size,
+    )
+    return EventPage(
+        items=[EventRead.model_validate(event) for event in items],
+        total=total,
+        page=page.page,
+        page_size=page.page_size,
+    )
+
+
+# Declared before "/{event_id}" so that "search" is never captured as an event id.
+@router.get(
+    "/search",
+    response_model=EventPage,
+    summary="Search and filter events",
+    description=(
+        "Public. Filters by name, venue, category, date range and price range. "
+        "Filters combine with AND; omitted filters do not restrict the result. "
+        "Results exclude events that have already started unless include_past is true."
+    ),
+    responses={422: {"description": "A filter value is invalid or the ranges are inverted."}},
+)
+def search_events(
+    params: Annotated[EventSearchParams, Query()],
+    page: Annotated[PageParams, Depends()],
+    db: Session = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+) -> EventPage:
+    items, total = EventService(db).search_events(
+        params, now=clock.now(), page=page.page, page_size=page.page_size
     )
     return EventPage(
         items=[EventRead.model_validate(event) for event in items],

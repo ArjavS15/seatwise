@@ -9,7 +9,14 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from app.models.event import EventCategory
 
@@ -81,3 +88,34 @@ class EventPage(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class EventSearchParams(BaseModel):
+    """Filters for the discovery endpoints.
+
+    Every supplied filter must match (AND) and every omitted filter is ignored, so the
+    same model serves both "browse" and "search".
+    """
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str | None = Field(None, max_length=200, description="Case-insensitive event name.")
+    venue: str | None = Field(None, max_length=200, description="Case-insensitive venue.")
+    category: EventCategory | None = None
+    date_from: AwareDatetime | None = Field(None, description="Inclusive start of the window.")
+    date_to: AwareDatetime | None = Field(None, description="Inclusive end of the window.")
+    min_price: Money | None = Field(None, description="Inclusive minimum ticket price.")
+    max_price: Money | None = Field(None, description="Inclusive maximum ticket price.")
+    include_past: bool = Field(False, description="Include events that have already started.")
+
+    @model_validator(mode="after")
+    def _validate_ranges(self) -> "EventSearchParams":
+        has_date_range = self.date_from is not None and self.date_to is not None
+        if has_date_range and self.date_from > self.date_to:
+            raise ValueError("date_from must be earlier than or equal to date_to.")
+
+        has_price_range = self.min_price is not None and self.max_price is not None
+        if has_price_range and self.min_price > self.max_price:
+            raise ValueError("min_price must be lower than or equal to max_price.")
+
+        return self

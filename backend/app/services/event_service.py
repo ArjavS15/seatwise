@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import EventCodeAlreadyExists, EventHasBookings, NotFound
 from app.models.event import Event
 from app.repositories.event_repository import EventRepository
-from app.schemas.event import EventCreate, EventUpdate
+from app.schemas.event import EventCreate, EventSearchParams, EventUpdate
 
 
 class EventService:
@@ -90,6 +90,23 @@ class EventService:
         return self.events.list_events(
             now=now,
             include_past=include_past,
+            offset=(page - 1) * page_size,
+            limit=page_size,
+        )
+
+    def search_events(
+        self, params: EventSearchParams, *, now: datetime, page: int, page_size: int
+    ) -> tuple[list[Event], int]:
+        return self.events.search(
+            now=now,
+            include_past=params.include_past,
+            name=params.name,
+            venue=params.venue,
+            category=params.category,
+            date_from=params.date_from,
+            date_to=params.date_to,
+            min_price=params.min_price,
+            max_price=params.max_price,
             offset=(page - 1) * page_size,
             limit=page_size,
         )
