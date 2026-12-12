@@ -191,6 +191,22 @@ def test_update_cannot_take_another_events_code(client, admin_token) -> None:
     assert_error(response, status=409, code="EVENT_CODE_ALREADY_EXISTS")
 
 
+def test_update_does_not_require_the_seat_fields(client, admin_token) -> None:
+    """Inventory has its own endpoint, so a PUT body without seat fields must be accepted."""
+    created = create_event(client, admin_token).json()
+    payload = event_payload(name="Renamed Event")
+    payload.pop("total_seats")
+
+    response = client.put(
+        f"/api/events/{created['id']}",
+        json=payload,
+        headers=auth_headers(admin_token),
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["total_seats"] == 100
+
+
 def test_update_cannot_change_seat_inventory(client, admin_token, db_session) -> None:
     """Inventory has its own audited endpoint; PUT must not be able to break the invariant."""
     created = create_event(client, admin_token).json()

@@ -24,8 +24,13 @@ EVENT_CODE_PATTERN = r"^[A-Z0-9][A-Z0-9-]{2,31}$"
 Money = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
 
 
-class EventWrite(BaseModel):
-    """Fields an administrator supplies when creating or replacing an event."""
+class EventBase(BaseModel):
+    """Editable event fields.
+
+    Inventory is deliberately absent: seats change only at creation and through the audited
+    add-seats endpoint, so no generic update can make the inventory inconsistent with
+    existing bookings.
+    """
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -44,7 +49,6 @@ class EventWrite(BaseModel):
         description="Timezone-aware start date and time. Past dates are allowed for backfilling."
     )
     ticket_price: Money = Field(description="Price per ticket. Decimal string in responses.")
-    total_seats: int = Field(gt=0, le=100_000, description="Initial seat inventory.")
     image_url: str | None = Field(default=None, max_length=500)
 
     @field_validator("event_code", mode="before")
@@ -56,12 +60,12 @@ class EventWrite(BaseModel):
         return value
 
 
-class EventCreate(EventWrite):
-    pass
+class EventCreate(EventBase):
+    total_seats: int = Field(gt=0, le=100_000, description="Initial seat inventory.")
 
 
-class EventUpdate(EventWrite):
-    """A full replacement of the editable fields. Seat inventory is not editable here."""
+class EventUpdate(EventBase):
+    """A full replacement of the editable fields; seat inventory is not part of it."""
 
 
 class EventRead(BaseModel):
