@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+e2e/
+playwright.config.ts
+src/test/
+.env
+.env.*
+!.env.example
+.git/
