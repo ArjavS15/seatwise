@@ -1,5 +1,6 @@
 """Small helpers shared by the API tests."""
 
+import re
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.models import Booking, BookingStatus, Event, User
 
 DEFAULT_PASSWORD = "Secret123!"
+BOOKING_REFERENCE_PATTERN = re.compile(r"^SW-[0-9A-HJKMNP-TV-Z]{8}$")
 
 
 def register(
@@ -82,6 +84,35 @@ def event_payload(**overrides: Any) -> dict[str, Any]:
 
 def create_event(client: TestClient, token: str, **overrides: Any) -> Any:
     return client.post("/api/events", json=event_payload(**overrides), headers=auth_headers(token))
+
+
+def create_event_ok(client: TestClient, token: str, **overrides: Any) -> dict[str, Any]:
+    """Create an event and return its representation, failing the test on any error."""
+    response = create_event(client, token, **overrides)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+# ------------------------------------------------------------------------------ bookings
+
+
+class _Missing:
+    """Sentinel for "omit this field from the payload"."""
+
+
+MISSING = _Missing()
+
+
+def book(client: TestClient, token: str, event_id: int, tickets: Any = 1) -> Any:
+    payload = {} if tickets is MISSING else {"tickets": tickets}
+    return client.post(f"/api/events/{event_id}/book", json=payload, headers=auth_headers(token))
+
+
+def add_seats(client: TestClient, token: str, event_id: int, seats: Any = 10) -> Any:
+    payload = {} if seats is MISSING else {"seats": seats}
+    return client.post(
+        f"/api/events/{event_id}/add-seats", json=payload, headers=auth_headers(token)
+    )
 
 
 def make_booking(
