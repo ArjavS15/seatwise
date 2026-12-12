@@ -1,0 +1,7 @@
+# Development and test dependencies.
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+# Starlette 1.10's TestClient uses httpx2; plain httpx is deprecated there.
+httpx2==2.18.1
+ruff==0.17.7
