@@ -1,8 +1,10 @@
 # Seatwise — Phase 1: Architecture Plan
 
-**Status:** Proposed, awaiting developer review before Phase 2.
+**Status:** Approved and implemented. The four decisions in §14 were confirmed before
+Phase 2 and the plan was followed through Phases 2–8; deviations made during delivery are
+summarised in §16.
 **Author of record:** the developer (project owner). This document is the AI-assisted
-architecture proposal that the developer reviews, challenges, and owns.
+architecture proposal that the developer reviewed, challenged, and owns.
 
 ---
 
@@ -492,3 +494,15 @@ Repository initialised on `main`, `backend/` and `frontend/` skeletons that boot
 Compose with Postgres on 5433, Alembic configured with the initial migration, `.env.example`
 files, a seeded admin, `.gitignore`, and the first two commits. Then Phase 3 begins with
 **failing** auth tests.
+
+---
+
+## 16. Delivered deviations from this plan
+
+| Plan | Delivered | Reason |
+| --- | --- | --- |
+| 13 endpoints | 15 (added `GET /api/auth/me` and `GET /api/admin/stats`) | session restoration without trusting a cached user; dashboard totals that no user-scoped endpoint exposes |
+| `EventUpdate` required `total_seats` | `EventBase` split so updates omit it | the field was ignored by the service, so requiring it made clients send meaningless data |
+| MSW for frontend tests | typed service mocks plus direct HTTP-layer tests | `msw` pulls `undici@8`, which needs Node = 22.14; this machine runs 22.13.1 |
+| `AuthModal` component | dedicated `/login` and `/register` pages | deep-linkable `returnTo`, simpler focus management, easier to test |
+| Frontend committed as six milestones | shell ? discovery/booking ? bookings/admin (three commits, plus a fix) | each commit is independently buildable and reviewable |
