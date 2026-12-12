@@ -9,10 +9,10 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
-from app.core.config import get_settings
-from app.models import User, UserRole
 from sqlalchemy import select
 
+from app.core.config import get_settings
+from app.models import User, UserRole
 from tests.helpers import DEFAULT_PASSWORD, assert_error, auth_headers, login, register
 
 settings = get_settings()

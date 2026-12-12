@@ -9,10 +9,15 @@ dynamic = ["dependencies"]
 line-length = 100
 target-version = "py312"
 src = ["app", "tests"]
+# Alembic writes these files; reformatting them creates noise in migration diffs.
+extend-exclude = ["alembic/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "C4", "SIM"]
 ignore = ["B008"]  # FastAPI's Depends() in defaults is the documented pattern.
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]

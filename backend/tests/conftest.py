@@ -43,9 +43,7 @@ def session_factory(engine: Engine) -> sessionmaker[Session]:
 def clean_tables(engine: Engine) -> Iterator[None]:
     """Every test begins with empty tables and fresh identity sequences."""
     with engine.begin() as connection:
-        connection.execute(
-            text("TRUNCATE TABLE bookings, events, users RESTART IDENTITY CASCADE")
-        )
+        connection.execute(text("TRUNCATE TABLE bookings, events, users RESTART IDENTITY CASCADE"))
     yield
 
 
