@@ -44,6 +44,7 @@ test written before the implementation at every step — the Git history is the 
 20. [Future improvements](#20-future-improvements)
 21. [My AI Usage](#my-ai-usage)
 22. [Assessment traceability](#22-assessment-traceability)
+23. [Evaluation and ownership guides](#23-evaluation-and-ownership-guides)
 
 ---
 
@@ -552,6 +553,18 @@ reviews that I had to understand and accept one by one.
 - No other AI tool was used for implementation. The exported conversations are kept in
   `prompts/` (see that folder's README).
 
+## The division of labour, stated plainly
+
+The assistant drafted the architecture proposal and wrote most of the implementation, tests
+and documentation under my direction. I set the requirements, answered the architecture
+decision gates, rejected or changed several suggestions (the `msw` dependency, the first
+error-normalisation fix, requiring seat fields on update, a single-commit frontend), and ran
+every command whose output appears in this README. I am the owner of the submission and
+responsible for being able to explain all of it; where that is still a gap, it is a gap I
+have to close — the plan for doing so is in
+[`docs/OWNERSHIP-PLAN.md`](docs/OWNERSHIP-PLAN.md), and the question bank is in
+[`docs/INTERVIEW-GUIDE.md`](docs/INTERVIEW-GUIDE.md).
+
 ## Where and how it was used
 
 | Stage | How the assistant was used | What I did |
@@ -617,3 +630,16 @@ every claim here is backed by a command whose output is in the repository.
 A requirement-by-requirement matrix — every rule, endpoint and frontend behaviour mapped to
 the test that proves it — is in
 [`docs/requirements-matrix.md`](docs/requirements-matrix.md).
+
+## 23. Evaluation and ownership guides
+
+- **[docs/INTERVIEW-GUIDE.md](docs/INTERVIEW-GUIDE.md)** — a 10-minute live demo script, the
+  architecture in one page, and 42 likely questions with answers grounded in this codebase,
+  including the four that are usually fumbled.
+- **[docs/OWNERSHIP-PLAN.md](docs/OWNERSHIP-PLAN.md)** — dated drills to rebuild the booking
+  transaction and cancellation yourself, write ten new tests, and rehearse until every claim
+  can be defended cold.
+- **[docs/SUBMISSION-CHECKLIST.md](docs/SUBMISSION-CHECKLIST.md)** — exactly what remains to be
+  uploaded, and by whom.
+- **[docs/requirements-matrix.md](docs/requirements-matrix.md)** — requirement → implementation
+  → test.

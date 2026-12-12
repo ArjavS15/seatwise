@@ -44,3 +44,6 @@ desktop.ini
 
 # Frontend coverage output
 coverage/
+
+# Submission bundle (generated, not part of the repository)
+*.bundle

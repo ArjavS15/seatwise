@@ -9,3 +9,7 @@
 *.gif binary
 *.ico binary
 *.pdf binary
+
+# Conversation exports must be stored byte-exact (hashes are recorded in prompts/README.md).
+prompts/*.jsonl -text
+*.zstd binary
