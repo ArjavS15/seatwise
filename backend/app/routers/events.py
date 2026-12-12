@@ -6,10 +6,12 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock, get_clock
-from app.core.dependencies import require_admin
+from app.core.dependencies import get_current_user, require_admin
 from app.core.pagination import PageParams
 from app.database.session import get_db
 from app.models.event import Event
+from app.models.user import User
+from app.schemas.booking import AddSeatsRequest, BookingCreate, BookingRead
 from app.schemas.event import (
     EventCreate,
     EventPage,
@@ -17,6 +19,7 @@ from app.schemas.event import (
     EventSearchParams,
     EventUpdate,
 )
+from app.services.booking_service import BookingService
 from app.services.event_service import EventService
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -95,6 +98,62 @@ def search_events(
         page=page.page,
         page_size=page.page_size,
     )
+
+
+@router.post(
+    "/{event_id}/book",
+    status_code=status.HTTP_201_CREATED,
+    response_model=BookingRead,
+    summary="Book tickets",
+    description=(
+        "Authenticated users only. Books a whole number of tickets, snapshots the current "
+        "price and decrements the event's available seats atomically."
+    ),
+    responses={
+        400: {"description": "The event has already started."},
+        401: {"description": "Missing, invalid or expired token."},
+        404: {"description": "Event not found."},
+        409: {"description": "Not enough seats are available."},
+        422: {"description": "The ticket quantity is invalid."},
+    },
+)
+def book_tickets(
+    event_id: int,
+    payload: BookingCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    clock: Clock = Depends(get_clock),
+) -> BookingRead:
+    return BookingService(db).book(
+        event_id=event_id,
+        user=current_user,
+        tickets=payload.tickets,
+        now=clock.now(),
+    )
+
+
+@router.post(
+    "/{event_id}/add-seats",
+    response_model=EventRead,
+    dependencies=[Depends(require_admin)],
+    summary="Add seats to an event",
+    description=(
+        "Administrator only. Increases total and available inventory by the same amount, so "
+        "the seats already sold are preserved."
+    ),
+    responses={
+        401: {"description": "Missing, invalid or expired token."},
+        403: {"description": "Administrator access required."},
+        404: {"description": "Event not found."},
+        422: {"description": "The seat quantity is invalid."},
+    },
+)
+def add_seats(
+    event_id: int,
+    payload: AddSeatsRequest,
+    db: Session = Depends(get_db),
+) -> Event:
+    return BookingService(db).add_seats(event_id=event_id, seats=payload.seats)
 
 
 @router.get(

@@ -17,7 +17,6 @@ from tests.helpers import (
     book,
     create_event_ok,
     event_payload,
-    future_datetime,
     past_datetime,
     register_and_login,
 )
@@ -34,7 +33,9 @@ def confirmed_booking_count(db_session) -> int:
 
     return (
         db_session.scalar(
-            select(func.count()).select_from(Booking).where(Booking.status == BookingStatus.CONFIRMED)
+            select(func.count())
+            .select_from(Booking)
+            .where(Booking.status == BookingStatus.CONFIRMED)
         )
         or 0
     )
@@ -152,9 +153,7 @@ def test_booking_more_than_available_seats_is_rejected(
     assert confirmed_booking_count(db_session) == 0
 
 
-def test_booking_exactly_the_remaining_seats_is_allowed(
-    client, admin_token, user_token
-) -> None:
+def test_booking_exactly_the_remaining_seats_is_allowed(client, admin_token, user_token) -> None:
     event = create_event_ok(client, admin_token, total_seats=3)
 
     response = book(client, user_token, event["id"], tickets=3)
@@ -178,9 +177,7 @@ def test_sold_out_event_cannot_be_booked(client, admin_token, user_token) -> Non
 def test_booking_an_event_that_already_started_is_rejected(
     client, admin_token, user_token, db_session
 ) -> None:
-    event = create_event_ok(
-        client, admin_token, event_datetime=past_datetime(days=1).isoformat()
-    )
+    event = create_event_ok(client, admin_token, event_datetime=past_datetime(days=1).isoformat())
 
     response = book(client, user_token, event["id"])
 
@@ -322,9 +319,7 @@ def test_my_bookings_contains_only_the_callers_bookings(client, admin_token, use
     mine = book(client, user_token, event["id"]).json()["booking_reference"]
     theirs = book(client, other_token, event["id"]).json()["booking_reference"]
 
-    response = client.get(
-        "/api/bookings/me", headers={"Authorization": f"Bearer {user_token}"}
-    )
+    response = client.get("/api/bookings/me", headers={"Authorization": f"Bearer {user_token}"})
 
     assert response.status_code == 200, response.text
     references = [item["booking_reference"] for item in response.json()["items"]]
@@ -343,9 +338,7 @@ def test_my_bookings_is_paginated_and_newest_first(client, admin_token, user_tok
     first = book(client, user_token, event["id"]).json()["booking_reference"]
     second = book(client, user_token, event["id"]).json()["booking_reference"]
 
-    response = client.get(
-        "/api/bookings/me", headers={"Authorization": f"Bearer {user_token}"}
-    )
+    response = client.get("/api/bookings/me", headers={"Authorization": f"Bearer {user_token}"})
 
     body = response.json()
     assert {"items", "total", "page", "page_size"} <= set(body)

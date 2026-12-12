@@ -90,3 +90,21 @@ class EventHasBookings(AppError):
     default_message = (
         "This event already has bookings. Cancel the bookings before deleting the event."
     )
+
+
+class EventAlreadyStarted(AppError):
+    code = "EVENT_ALREADY_STARTED"
+    status_code = 400
+    default_message = "This event has already started."
+
+
+class InsufficientSeats(AppError):
+    code = "INSUFFICIENT_SEATS"
+    status_code = 409
+    default_message = "There are not enough seats left for this event."
+
+
+class BookingAlreadyCancelled(AppError):
+    code = "BOOKING_ALREADY_CANCELLED"
+    status_code = 409
+    default_message = "This booking has already been cancelled."
